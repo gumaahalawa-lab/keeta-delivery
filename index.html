@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Keeta Delivery</title>
+  <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    :root{--pi:#6c35de;--pi-dark:#4a1fa8;--pi-light:#9b6ef3;--gold:#f5a623;--green:#27ae60;--bg:#0f0c1a;--card:#1a1530;--card2:#221d3a;--text:#f0eaff;--muted:#8a7faa;--border:#2e2650;}
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:var(--bg);color:var(--text);min-height:100vh;font-family:'Inter',sans-serif;}
+    body[dir="rtl"]{font-family:'Cairo',sans-serif;}
+
+    /* LANG BAR */
+    .lang-bar{display:flex;flex-wrap:wrap;gap:5px;padding:8px 12px;background:rgba(108,53,222,0.12);border-bottom:1px solid var(--border);justify-content:center;}
+    .lang-btn{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);color:#ccc;padding:3px 9px;border-radius:20px;cursor:pointer;font-size:0.72rem;transition:.2s;font-family:inherit;}
+    .lang-btn:hover,.lang-btn.active{background:var(--pi);border-color:var(--pi);color:#fff;}
+
+    /* NAV */
+    nav{background:var(--card);border-bottom:1px solid var(--border);padding:0 16px;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:100;}
+    .nav-logo{display:flex;align-items:center;gap:10px;}
+    .nav-logo img{width:38px;height:38px;border-radius:10px;}
+    .nav-logo-text{font-size:1.15rem;font-weight:900;color:var(--pi-light);}
+    .nav-actions{display:flex;align-items:center;gap:8px;}
+    .btn-login{background:var(--pi);color:#fff;border:none;padding:7px 16px;border-radius:25px;font-weight:700;cursor:pointer;font-size:.85rem;font-family:inherit;}
+    .cart-btn{background:var(--card2);border:1px solid var(--border);color:var(--text);padding:7px 14px;border-radius:25px;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:.85rem;font-family:inherit;}
+    .cart-count{background:var(--gold);color:#000;border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:900;}
+
+    /* HERO */
+    .hero{background:linear-gradient(135deg,var(--pi-dark) 0%,var(--bg) 60%);padding:40px 16px 24px;text-align:center;}
+    .hero h1{font-size:1.9rem;font-weight:900;margin-bottom:10px;line-height:1.3;}
+    .hero h1 span{color:var(--gold);}
+    .hero p{color:var(--muted);font-size:.95rem;margin-bottom:20px;}
+    .search-bar{display:flex;gap:8px;max-width:500px;margin:0 auto;}
+    .search-bar input{flex:1;background:var(--card2);border:1px solid var(--border);color:var(--text);padding:11px 16px;border-radius:28px;font-size:.95rem;outline:none;font-family:inherit;}
+    .search-bar input:focus{border-color:var(--pi-light);}
+    .search-bar button{background:var(--pi);color:#fff;border:none;padding:11px 20px;border-radius:28px;font-weight:700;cursor:pointer;font-family:inherit;}
+
+    /* STATS */
+    .stats-bar{display:flex;justify-content:center;gap:24px;padding:18px 16px;flex-wrap:wrap;}
+    .stat{text-align:center;}
+    .stat-num{font-size:1.4rem;font-weight:900;color:var(--pi-light);}
+    .stat-label{font-size:.75rem;color:var(--muted);}
+
+    /* SECTION */
+    .section{padding:16px;max-width:1100px;margin:0 auto;}
+    .section-title{font-size:1.1rem;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+    .cats{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;}
+    .cats::-webkit-scrollbar{height:3px;}
+    .cats::-webkit-scrollbar-thumb{background:var(--pi);border-radius:3px;}
+    .cat-btn{background:var(--card2);border:1px solid var(--border);color:var(--text);padding:8px 16px;border-radius:22px;cursor:pointer;white-space:nowrap;font-size:.85rem;font-family:inherit;transition:.2s;}
+    .cat-btn.active,.cat-btn:hover{background:var(--pi);border-color:var(--pi);}
+
+    /* GRID */
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;}
+    .rest-card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;cursor:pointer;transition:.2s;}
+    .rest-card:hover{border-color:var(--pi-light);transform:translateY(-3px);}
+    .rest-img{height:140px;background:linear-gradient(135deg,var(--pi-dark),var(--card2));display:flex;align-items:center;justify-content:center;font-size:3rem;position:relative;}
+    .rest-badge{position:absolute;top:8px;right:8px;background:var(--green);color:#fff;padding:2px 8px;border-radius:16px;font-size:.72rem;font-weight:700;}
+    .rest-badge.promo{background:var(--gold);color:#000;}
+    .rest-info{padding:12px;}
+    .rest-name{font-size:1rem;font-weight:700;margin-bottom:4px;}
+    .rest-meta{display:flex;gap:10px;color:var(--muted);font-size:.82rem;margin-bottom:8px;}
+    .rest-tags{display:flex;gap:6px;flex-wrap:wrap;}
+    .tag{background:var(--card2);border:1px solid var(--border);padding:2px 8px;border-radius:10px;font-size:.72rem;color:var(--muted);}
+
+    /* MODAL */
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;align-items:flex-end;justify-content:center;}
+    .modal-overlay.open{display:flex;}
+    .modal{background:var(--card);border-radius:20px 20px 0 0;width:100%;max-width:600px;max-height:85vh;overflow-y:auto;padding:20px;}
+    .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+    .modal-title{font-size:1.2rem;font-weight:900;}
+    .close-btn{background:var(--card2);border:none;color:var(--text);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:1.1rem;}
+    .menu-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);}
+    .menu-item-icon{width:64px;height:64px;border-radius:12px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:1.8rem;flex-shrink:0;}
+    .menu-item-info{flex:1;}
+    .menu-item-name{font-weight:700;margin-bottom:3px;}
+    .menu-item-desc{color:var(--muted);font-size:.82rem;margin-bottom:4px;}
+    .menu-item-price{color:var(--gold);font-weight:700;}
+    .add-btn{background:var(--pi);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:1.2rem;flex-shrink:0;}
+
+    /* CART */
+    .cart-sidebar{display:none;position:fixed;top:0;bottom:0;width:300px;background:var(--card);border:1px solid var(--border);z-index:300;padding:18px;overflow-y:auto;flex-direction:column;}
+    body[dir="ltr"] .cart-sidebar{right:0;border-right:none;border-left:1px solid var(--border);}
+    body[dir="rtl"] .cart-sidebar{left:0;border-left:none;border-right:1px solid var(--border);}
+    .cart-sidebar.open{display:flex;}
+    .cart-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);}
+    .cart-item-name{flex:1;font-size:.88rem;font-weight:600;}
+    .qty-ctrl{display:flex;align-items:center;gap:6px;}
+    .qty-btn{background:var(--card2);border:1px solid var(--border);color:var(--text);width:26px;height:26px;border-radius:50%;cursor:pointer;font-size:.9rem;font-family:inherit;}
+    .qty-num{font-weight:700;min-width:18px;text-align:center;font-size:.9rem;}
+    .checkout-btn{background:linear-gradient(135deg,var(--pi),var(--pi-dark));color:#fff;border:none;padding:13px;border-radius:13px;font-weight:700;font-size:.95rem;cursor:pointer;margin-top:auto;width:100%;font-family:inherit;}
+
+    /* TRACKING */
+    .tracking-section{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;margin:16px auto;max-width:1100px;}
+    .track-steps{display:flex;justify-content:space-between;position:relative;margin:16px 0;}
+    .track-steps::before{content:'';position:absolute;top:19px;left:0;right:0;height:3px;background:var(--border);z-index:0;}
+    .track-step{display:flex;flex-direction:column;align-items:center;gap:6px;z-index:1;}
+    .step-icon{width:40px;height:40px;border-radius:50%;background:var(--card2);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.1rem;}
+    .step-icon.done{background:var(--green);border-color:var(--green);}
+    .step-icon.active{background:var(--pi);border-color:var(--pi);animation:pulse 1.5s infinite;}
+    @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(108,53,222,.4)}50%{box-shadow:0 0 0 10px rgba(108,53,222,0)}}
+    .step-label{font-size:.7rem;color:var(--muted);text-align:center;}
+
+    /* USER BAR */
+    .user-bar{display:none;background:var(--card2);border:1px solid var(--pi);border-radius:12px;padding:10px 14px;margin:10px 16px;align-items:center;gap:10px;}
+    .user-bar.visible{display:flex;}
+    .user-avatar{width:38px;height:38px;border-radius:50%;background:var(--pi);display:flex;align-items:center;justify-content:center;font-size:1.1rem;}
+    .user-name{font-weight:700;font-size:.9rem;}
+    .user-balance{color:var(--gold);font-size:.82rem;}
+    .pi-badge{background:var(--pi);color:#fff;padding:2px 8px;border-radius:16px;font-size:.72rem;font-weight:700;}
+
+    .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--green);color:#fff;padding:10px 22px;border-radius:28px;font-weight:700;z-index:999;display:none;}
+    @media(max-width:600px){.hero h1{font-size:1.5rem;}.grid{grid-template-columns:1fr;}.stats-bar{gap:14px;}}
+  </style>
+</head>
+<body>
+
+<!-- LANG BAR -->
+<div class="lang-bar" id="langBar"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <img src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663669950079/LVfmFaocGkwHbaee.png" alt="Keeta Delivery"/>
+    <div class="nav-logo-text">KEETA DELIVERY</div>
+  </div>
+  <div class="nav-actions">
+    <button class="cart-btn" onclick="toggleCart()">🛒 <span id="cartLabel">Cart</span> <span class="cart-count" id="cartCount">0</span></button>
+    <button class="btn-login" id="loginBtn" onclick="loginWithPi()">Login with Pi</button>
+  </div>
+</nav>
+
+<!-- USER BAR -->
+<div class="user-bar" id="userBar">
+  <div class="user-avatar">👤</div>
+  <div style="flex:1">
+    <div class="user-name" id="userName">Pi User</div>
+    <div class="user-balance" id="userBalanceLabel">Balance: <span id="userBalance">--</span> π</div>
+  </div>
+  <span class="pi-badge" id="verifiedBadge">✓ Verified</span>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <h1 id="heroTitle">Fast Delivery with <span>Pi</span> 🍕</h1>
+  <p id="heroSub">Order from the best restaurants and pay with Pi cryptocurrency</p>
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="Search restaurant or dish..." oninput="filterRestaurants()"/>
+    <button id="searchBtn" onclick="filterRestaurants()">Search</button>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats-bar">
+  <div class="stat"><div class="stat-num">200+</div><div class="stat-label" id="stat1">Partner Restaurants</div></div>
+  <div class="stat"><div class="stat-num">30 min</div><div class="stat-label" id="stat2">Avg. Delivery</div></div>
+  <div class="stat"><div class="stat-num">5%</div><div class="stat-label" id="stat3">Commission Only</div></div>
+  <div class="stat"><div class="stat-num">24/7</div><div class="stat-label" id="stat4">Service</div></div>
+</div>
+
+<!-- CATEGORIES -->
+<div class="section">
+  <div class="section-title" id="catTitle">🍽️ Browse by Category</div>
+  <div class="cats" id="catsRow"></div>
+</div>
+
+<!-- RESTAURANTS -->
+<div class="section">
+  <div class="section-title" id="featTitle">⭐ Featured Restaurants</div>
+  <div class="grid" id="restaurantsGrid"></div>
+</div>
+
+<!-- TRACKING -->
+<div class="tracking-section" id="trackingSection" style="display:none">
+  <div class="section-title" id="trackTitle">📍 Track Your Order</div>
+  <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+    <span id="orderLabel">Order #KD-2847</span>
+    <span style="color:var(--gold)" id="etaLabel">ETA: 25 min</span>
+  </div>
+  <div class="track-steps">
+    <div class="track-step"><div class="step-icon done">✓</div><div class="step-label" id="step1">Received</div></div>
+    <div class="track-step"><div class="step-icon done">✓</div><div class="step-label" id="step2">Preparing</div></div>
+    <div class="track-step"><div class="step-icon active">🛵</div><div class="step-label" id="step3">On the Way</div></div>
+    <div class="track-step"><div class="step-icon">🏠</div><div class="step-label" id="step4">Delivered</div></div>
+  </div>
+</div>
+
+<!-- MENU MODAL -->
+<div class="modal-overlay" id="menuModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Menu</div>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div id="menuItems"></div>
+  </div>
+</div>
+
+<!-- CART SIDEBAR -->
+<div class="cart-sidebar" id="cartSidebar">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+    <div style="font-size:1.1rem;font-weight:900" id="cartTitle">🛒 Your Order</div>
+    <button class="close-btn" onclick="toggleCart()">✕</button>
+  </div>
+  <div id="cartItems" style="flex:1;overflow-y:auto;"></div>
+  <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:12px;">
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span id="subtotalLabel">Subtotal:</span><span id="cartSubtotal" style="color:var(--gold);font-weight:700;">0 π</span></div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px;color:var(--muted);font-size:.85rem;"><span id="deliveryLabel">Delivery:</span><span>0.5 π</span></div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:14px;font-size:1rem;font-weight:900;"><span id="totalLabel">Total:</span><span id="cartTotal" style="color:var(--gold);">0.5 π</span></div>
+    <button class="checkout-btn" onclick="checkout()" id="checkoutBtn">💳 Pay with Pi</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const LANGS = {
+  en:{name:'English',flag:'🇺🇸',dir:'ltr'},
+  ar:{name:'العربية',flag:'🇸🇦',dir:'rtl'},
+  zh:{name:'中文',flag:'🇨🇳',dir:'ltr'},
+  vi:{name:'Tiếng Việt',flag:'🇻🇳',dir:'ltr'},
+  id:{name:'Bahasa',flag:'🇮🇩',dir:'ltr'},
+  ko:{name:'한국어',flag:'🇰🇷',dir:'ltr'},
+  hi:{name:'हिन्दी',flag:'🇮🇳',dir:'ltr'},
+  es:{name:'Español',flag:'🇪🇸',dir:'ltr'}
+};
+
+const T = {
+  en:{
+    heroTitle:'Fast Delivery with <span style="color:var(--gold)">Pi</span> 🍕',
+    heroSub:'Order from the best restaurants and pay with Pi cryptocurrency',
+    searchPlaceholder:'Search restaurant or dish...',searchBtn:'Search',
+    loginBtn:'Login with Pi',cartLabel:'Cart',verifiedBadge:'✓ Verified',
+    userBalanceLabel:'Balance:',
+    stat1:'Partner Restaurants',stat2:'Avg. Delivery',stat3:'Commission Only',stat4:'Service',
+    catTitle:'🍽️ Browse by Category',featTitle:'⭐ Featured Restaurants',
+    trackTitle:'📍 Track Your Order',orderLabel:'Order #KD-2847',etaLabel:'ETA: 25 min',
+    step1:'Received',step2:'Preparing',step3:'On the Way',step4:'Delivered',
+    cartTitle:'🛒 Your Order',subtotalLabel:'Subtotal:',deliveryLabel:'Delivery:',totalLabel:'Total:',
+    checkoutBtn:'💳 Pay with Pi',
+    cats:['All','🥩 Grills','🍕 Pizza','🍔 Burgers','🍣 Sushi','🍰 Desserts','🧃 Drinks','🥗 Healthy'],
+    restaurants:[
+      {name:'Pi Pizza Palace',time:'25 min',rating:'4.8',tags:['Pizza','Italian'],icon:'🍕',badge:'Popular'},
+      {name:'Burger Pi',time:'20 min',rating:'4.7',tags:['Burgers','Fast Food'],icon:'🍔',badge:'New'},
+      {name:'Sushi Pi',time:'35 min',rating:'4.9',tags:['Sushi','Japanese'],icon:'🍣',badge:'Top Rated'},
+      {name:'Pi Noodles',time:'30 min',rating:'4.6',tags:['Asian','Noodles'],icon:'🍜',badge:''},
+      {name:'Green Pi',time:'15 min',rating:'4.5',tags:['Healthy','Salads'],icon:'🥗',badge:''},
+      {name:'Pi Café',time:'10 min',rating:'4.8',tags:['Coffee','Desserts'],icon:'☕',badge:''},
+    ],
+    menu:[
+      {name:'Margherita Pizza',desc:'Classic tomato & mozzarella',price:5,icon:'🍕'},
+      {name:'Pepperoni Pizza',desc:'Spicy pepperoni & cheese',price:6,icon:'🍕'},
+      {name:'BBQ Chicken',desc:'Grilled chicken with BBQ sauce',price:7,icon:'🍗'},
+      {name:'Garlic Bread',desc:'Crispy with garlic butter',price:2,icon:'🥖'},
+      {name:'Cola Drink',desc:'Cold refreshing drink',price:1,icon:'🥤'},
+    ]
+  },
+  ar:{
+    heroTitle:'توصيل سريع بـ <span style="color:var(--gold)">Pi</span> 🍕',
+    heroSub:'اطلب من أفضل المطاعم وادفع بعملة Pi الرقمية',
+    searchPlaceholder:'ابحث عن مطعم أو وجبة...',searchBtn:'بحث',
+    loginBtn:'دخول بـ Pi',cartLabel:'السلة',verifiedBadge:'✓ موثّق',
+    userBalanceLabel:'رصيدك:',
+    stat1:'مطعم شريك',stat2:'متوسط التوصيل',stat3:'عمولة فقط',stat4:'خدمة مستمرة',
+    catTitle:'🍽️ تصفح حسب الفئة',featTitle:'⭐ المطاعم المميزة',
+    trackTitle:'📍 تتبع طلبك',orderLabel:'طلب #KD-2847',etaLabel:'الوصول: 25 دقيقة',
+    step1:'تم الاستلام',step2:'قيد التحضير',step3:'في الطريق',step4:'تم التوصيل',
+    cartTitle:'🛒 سلة الطلب',subtotalLabel:'المجموع:',deliveryLabel:'رسوم التوصيل:',totalLabel:'الإجمالي:',
+    checkoutBtn:'💳 ادفع بـ Pi الآن',
+    cats:['الكل','🥩 مشاوي','🍕 بيتزا','🍔 برغر','🍣 سوشي','🍰 حلويات','🧃 مشروبات','🥗 صحي'],
+    restaurants:[
+      {name:'Pi بيتزا بالاس',time:'25 دقيقة',rating:'4.8',tags:['بيتزا','إيطالي'],icon:'🍕',badge:'الأكثر طلباً'},
+      {name:'برغر Pi',time:'20 دقيقة',rating:'4.7',tags:['برغر','وجبات سريعة'],icon:'🍔',badge:'جديد'},
+      {name:'سوشي Pi',time:'35 دقيقة',rating:'4.9',tags:['سوشي','ياباني'],icon:'🍣',badge:'الأعلى تقييماً'},
+      {name:'Pi نودلز',time:'30 دقيقة',rating:'4.6',tags:['آسيوي','نودلز'],icon:'🍜',badge:''},
+      {name:'جرين Pi',time:'15 دقيقة',rating:'4.5',tags:['صحي','سلطات'],icon:'🥗',badge:''},
+      {name:'Pi كافيه',time:'10 دقائق',rating:'4.8',tags:['قهوة','حلويات'],icon:'☕',badge:''},
+    ],
+    menu:[
+      {name:'بيتزا مارغريتا',desc:'طماطم وجبن موزاريلا كلاسيكي',price:5,icon:'🍕'},
+      {name:'بيتزا بيبروني',desc:'بيبروني حار مع الجبن',price:6,icon:'🍕'},
+      {name:'دجاج باربيكيو',desc:'دجاج مشوي بصلصة الباربيكيو',price:7,icon:'🍗'},
+      {name:'خبز بالثوم',desc:'مقرمش بزبدة الثوم',price:2,icon:'🥖'},
+      {name:'مشروب كولا',desc:'مشروب بارد منعش',price:1,icon:'🥤'},
+    ]
+  },
+  zh:{
+    heroTitle:'用 <span style="color:var(--gold)">Pi</span> 快速配送 🍕',
+    heroSub:'从最好的餐厅订餐，使用Pi加密货币支付',
+    searchPlaceholder:'搜索餐厅或菜品...',searchBtn:'搜索',
+    loginBtn:'使用Pi登录',cartLabel:'购物车',verifiedBadge:'✓ 已验证',
+    userBalanceLabel:'余额:',
+    stat1:'合作餐厅',stat2:'平均配送',stat3:'仅收佣金',stat4:'全天服务',
+    catTitle:'🍽️ 按类别浏览',featTitle:'⭐ 精选餐厅',
+    trackTitle:'📍 追踪订单',orderLabel:'订单 #KD-2847',etaLabel:'预计: 25分钟',
+    step1:'已接单',step2:'准备中',step3:'配送中',step4:'已送达',
+    cartTitle:'🛒 您的订单',subtotalLabel:'小计:',deliveryLabel:'配送费:',totalLabel:'总计:',
+    checkoutBtn:'💳 用Pi支付',
+    cats:['全部','🥩 烧烤','🍕 披萨','🍔 汉堡','🍣 寿司','🍰 甜点','🧃 饮料','🥗 健康'],
+    restaurants:[
+      {name:'Pi披萨宫',time:'25分钟',rating:'4.8',tags:['披萨','意大利'],icon:'🍕',badge:'热门'},
+      {name:'Pi汉堡',time:'20分钟',rating:'4.7',tags:['汉堡','快餐'],icon:'🍔',badge:'新品'},
+      {name:'Pi寿司',time:'35分钟',rating:'4.9',tags:['寿司','日本'],icon:'🍣',badge:'好评'},
+      {name:'Pi面条',time:'30分钟',rating:'4.6',tags:['亚洲','面条'],icon:'🍜',badge:''},
+      {name:'绿色Pi',time:'15分钟',rating:'4.5',tags:['健康','沙拉'],icon:'🥗',badge:''},
+      {name:'Pi咖啡',time:'10分钟',rating:'4.8',tags:['咖啡','甜点'],icon:'☕',badge:''},
+    ],
+    menu:[
+      {name:'玛格丽特披萨',desc:'经典番茄和马苏里拉奶酪',price:5,icon:'🍕'},
+      {name:'意大利辣肠披萨',desc:'辣肠和奶酪',price:6,icon:'🍕'},
+      {name:'BBQ鸡肉',desc:'烤鸡配BBQ酱',price:7,icon:'🍗'},
+      {name:'蒜蓉面包',desc:'酥脆大蒜黄油面包',price:2,icon:'🥖'},
+      {name:'可乐',desc:'冰凉饮料',price:1,icon:'🥤'},
+    ]
+  },
+  vi:{
+    heroTitle:'Giao hàng nhanh với <span style="color:var(--gold)">Pi</span> 🍕',
+    heroSub:'Đặt từ nhà hàng tốt nhất và thanh toán bằng Pi',
+    searchPlaceholder:'Tìm nhà hàng hoặc món ăn...',searchBtn:'Tìm',
+    loginBtn:'Đăng nhập Pi',cartLabel:'Giỏ hàng',verifiedBadge:'✓ Đã xác minh',
+    userBalanceLabel:'Số dư:',
+    stat1:'Nhà hàng đối tác',stat2:'Giao hàng TB',stat3:'Chỉ hoa hồng',stat4:'Dịch vụ 24/7',
+    catTitle:'🍽️ Duyệt theo danh mục',featTitle:'⭐ Nhà hàng nổi bật',
+    trackTitle:'📍 Theo dõi đơn hàng',orderLabel:'Đơn #KD-2847',etaLabel:'Dự kiến: 25 phút',
+    step1:'Đã nhận',step2:'Đang chuẩn bị',step3:'Đang giao',step4:'Đã giao',
+    cartTitle:'🛒 Đơn hàng',subtotalLabel:'Tạm tính:',deliveryLabel:'Phí giao:',totalLabel:'Tổng:',
+    checkoutBtn:'💳 Thanh toán Pi',
+    cats:['Tất cả','🥩 Nướng','🍕 Pizza','🍔 Burger','🍣 Sushi','🍰 Tráng miệng','🧃 Đồ uống','🥗 Healthy'],
+    restaurants:[
+      {name:'Pi Pizza Palace',time:'25 phút',rating:'4.8',tags:['Pizza','Ý'],icon:'🍕',badge:'Phổ biến'},
+      {name:'Burger Pi',time:'20 phút',rating:'4.7',tags:['Burger','Fast Food'],icon:'🍔',badge:'Mới'},
+      {name:'Sushi Pi',time:'35 phút',rating:'4.9',tags:['Sushi','Nhật'],icon:'🍣',badge:'Top'},
+      {name:'Pi Noodles',time:'30 phút',rating:'4.6',tags:['Châu Á','Mì'],icon:'🍜',badge:''},
+      {name:'Green Pi',time:'15 phút',rating:'4.5',tags:['Healthy','Salad'],icon:'🥗',badge:''},
+      {name:'Pi Café',time:'10 phút',rating:'4.8',tags:['Cà phê','Bánh'],icon:'☕',badge:''},
+    ],
+    menu:[
+      {name:'Pizza Margherita',desc:'Cà chua và phô mai mozzarella',price:5,icon:'🍕'},
+      {name:'Pizza Pepperoni',desc:'Pepperoni cay và phô mai',price:6,icon:'🍕'},
+      {name:'Gà BBQ',desc:'Gà nướng sốt BBQ',price:7,icon:'🍗'},
+      {name:'Bánh mì tỏi',desc:'Giòn với bơ tỏi',price:2,icon:'🥖'},
+      {name:'Nước Cola',desc:'Nước giải khát lạnh',price:1,icon:'🥤'},
+    ]
+  },
+  id:{
+    heroTitle:'Pengiriman Cepat dengan <span style="color:var(--gold)">Pi</span> 🍕',
+    heroSub:'Pesan dari restoran terbaik dan bayar dengan Pi',
+    searchPlaceholder:'Cari restoran atau makanan...',searchBtn:'Cari',
+    loginBtn:'Masuk dengan Pi',cartLabel:'Keranjang',verifiedBadge:'✓ Terverifikasi',
+    userBalanceLabel:'Saldo:',
+    stat1:'Restoran Mitra',stat2:'Rata-rata Pengiriman',stat3:'Hanya Komisi',stat4:'Layanan 24/7',
+    catTitle:'🍽️ Jelajahi Kategori',featTitle:'⭐ Restoran Unggulan',
+    trackTitle:'📍 Lacak Pesanan',orderLabel:'Pesanan #KD-2847',etaLabel:'ETA: 25 menit',
+    step1:'Diterima',step2:'Disiapkan',step3:'Dalam Perjalanan',step4:'Terkirim',
+    cartTitle:'🛒 Pesanan Anda',subtotalLabel:'Subtotal:',deliveryLabel:'Ongkir:',totalLabel:'Total:',
+    checkoutBtn:'💳 Bayar dengan Pi',
+    cats:['Semua','🥩 Bakar','🍕 Pizza','🍔 Burger','🍣 Sushi','🍰 Dessert','🧃 Minuman','🥗 Sehat'],
+    restaurants:[
+      {name:'Pi Pizza Palace',time:'25 menit',rating:'4.8',tags:['Pizza','Italia'],icon:'🍕',badge:'Populer'},
+      {name:'Burger Pi',time:'20 menit',rating:'4.7',tags:['Burger','Fast Food'],icon:'🍔',badge:'Baru'},
+      {name:'Sushi Pi',time:'35 menit',rating:'4.9',tags:['Sushi','Jepang'],icon:'🍣',badge:'Top'},
+      {name:'Pi Noodles',time:'30 menit',rating:'4.6',tags:['Asia','Mie'],icon:'🍜',badge:''},
+      {name:'Green Pi',time:'15 menit',rating:'4.5',tags:['Sehat','Salad'],icon:'🥗',badge:''},
+      {name:'Pi Café',time:'10 menit',rating:'4.8',tags:['Kopi','Kue'],icon:'☕',badge:''},
+    ],
+    menu:[
+      {name:'Pizza Margherita',desc:'Tomat dan keju mozzarella',price:5,icon:'🍕'},
+      {name:'Pizza Pepperoni',desc:'Pepperoni pedas dan keju',price:6,icon:'🍕'},
+      {name:'Ayam BBQ',desc:'Ayam panggang saus BBQ',price:7,icon:'🍗'},
+      {name:'Roti Bawang',desc:'Renyah dengan mentega bawang',price:2,icon:'🥖'},
+      {name:'Minuman Cola',desc:'Minuman segar dingin',price:1,icon:'🥤'},
+    ]
+  },
+  ko:{
+    heroTitle:'<span style="color:var(--gold)">Pi</span>로 빠른 배달 🍕',
+    heroSub:'최고의 레스토랑에서 주문하고 Pi로 결제하세요',
+    searchPlaceholder:'레스토랑 또는 음식 검색...',searchBtn:'검색',
+    loginBtn:'Pi로 로그인',cartLabel:'장바구니',verifiedBadge:'✓ 인증됨',
+    userBalanceLabel:'잔액:',
+    stat1:'파트너 레스토랑',stat2:'평균 배달',stat3:'수수료만',stat4:'24/7 서비스',
+    catTitle:'🍽️ 카테고리별 탐색',featTitle:'⭐ 추천 레스토랑',
+    trackTitle:'📍 주문 추적',orderLabel:'주문 #KD-2847',etaLabel:'예상: 25분',
+    step1:'접수됨',step2:'준비 중',step3:'배달 중',step4:'배달 완료',
+    cartTitle:'🛒 주문 내역',subtotalLabel:'소계:',deliveryLabel:'배달비:',totalLabel:'합계:',
+    checkoutBtn:'💳 Pi로 결제',
+    cats:['전체','🥩 구이','🍕 피자','🍔 버거','🍣 스시','🍰 디저트','🧃 음료','🥗 건강식'],
+    restaurants:[
+      {name:'Pi 피자 팰리스',time:'25분',rating:'4.8',tags:['피자','이탈리안'],icon:'🍕',badge:'인기'},
+      {name:'버거 Pi',time:'20분',rating:'4.7',tags:['버거','패스트푸드'],icon:'🍔',badge:'신규'},
+      {name:'스시 Pi',time:'35분',rating:'4.9',tags:['스시','일식'],icon:'🍣',badge:'최고'},
+      {name:'Pi 누들',time:'30분',rating:'4.6',tags:['아시안','면'],icon:'🍜',badge:''},
+      {name:'그린 Pi',time:'15분',rating:'4.5',tags:['건강식','샐러드'],icon:'🥗',badge:''},
+      {name:'Pi 카페',time:'10분',rating:'4.8',tags:['커피','디저트'],icon:'☕',badge:''},
+    ],
+    menu:[
+      {name:'마르게리타 피자',desc:'클래식 토마토와 모짜렐라',price:5,icon:'🍕'},
+      {name:'페퍼로니 피자',desc:'매운 페퍼로니와 치즈',price:6,icon:'🍕'},
+      {name:'BBQ 치킨',desc:'BBQ 소스 그릴 치킨',price:7,icon:'🍗'},
+      {name:'마늘빵',desc:'바삭한 마늘버터빵',price:2,icon:'🥖'},
+      {name:'콜라',desc:'시원한 음료',price:1,icon:'🥤'},
+    ]
+  },
+  hi:{
+    heroTitle:'<span style="color:var(--gold)">Pi</span> के साथ तेज़ डिलीवरी 🍕',
+    heroSub:'सर्वश्रेष्ठ रेस्तरां से ऑर्डर करें और Pi से भुगतान करें',
+    searchPlaceholder:'रेस्तरां या डिश खोजें...',searchBtn:'खोजें',
+    loginBtn:'Pi से लॉगिन',cartLabel:'कार्ट',verifiedBadge:'✓ सत्यापित',
+    userBalanceLabel:'बैलेंस:',
+    stat1:'पार्टनर रेस्तरां',stat2:'औसत डिलीवरी',stat3:'केवल कमीशन',stat4:'24/7 सेवा',
+    catTitle:'🍽️ श्रेणी के अनुसार',featTitle:'⭐ विशेष रेस्तरां',
+    trackTitle:'📍 ऑर्डर ट्रैक करें',orderLabel:'ऑर्डर #KD-2847',etaLabel:'ETA: 25 मिनट',
+    step1:'प्राप्त',step2:'तैयारी',step3:'रास्ते में',step4:'डिलीवर',
+    cartTitle:'🛒 आपका ऑर्डर',subtotalLabel:'उप-योग:',deliveryLabel:'डिलीवरी:',totalLabel:'कुल:',
+    checkoutBtn:'💳 Pi से भुगतान',
+    cats:['सभी','🥩 ग्रिल','🍕 पिज्जा','🍔 बर्गर','🍣 सुशी','🍰 मिठाई','🧃 पेय','🥗 हेल्दी'],
+    restaurants:[
+      {name:'Pi पिज्जा पैलेस',time:'25 मिनट',rating:'4.8',tags:['पिज्जा','इटालियन'],icon:'🍕',badge:'लोकप्रिय'},
+      {name:'बर्गर Pi',time:'20 मिनट',rating:'4.7',tags:['बर्गर','फास्ट फूड'],icon:'🍔',badge:'नया'},
+      {name:'सुशी Pi',time:'35 मिनट',rating:'4.9',tags:['सुशी','जापानी'],icon:'🍣',badge:'टॉप'},
+      {name:'Pi नूडल्स',time:'30 मिनट',rating:'4.6',tags:['एशियन','नूडल्स'],icon:'🍜',badge:''},
+      {name:'ग्रीन Pi',time:'15 मिनट',rating:'4.5',tags:['हेल्दी','सलाद'],icon:'🥗',badge:''},
+      {name:'Pi कैफे',time:'10 मिनट',rating:'4.8',tags:['कॉफी','मिठाई'],icon:'☕',badge:''},
+    ],
+    menu:[
+      {name:'मार्गेरिटा पिज्जा',desc:'क्लासिक टमाटर और मोज़ेरेला',price:5,icon:'🍕'},
+      {name:'पेपरोनी पिज्जा',desc:'मसालेदार पेपरोनी और चीज़',price:6,icon:'🍕'},
+      {name:'BBQ चिकन',desc:'BBQ सॉस के साथ ग्रिल्ड चिकन',price:7,icon:'🍗'},
+      {name:'गार्लिक ब्रेड',desc:'कुरकुरा लहसुन मक्खन',price:2,icon:'🥖'},
+      {name:'कोला',desc:'ठंडा पेय',price:1,icon:'🥤'},
+    ]
+  },
+  es:{
+    heroTitle:'Entrega Rápida con <span style="color:var(--gold)">Pi</span> 🍕',
+    heroSub:'Pide de los mejores restaurantes y paga con Pi',
+    searchPlaceholder:'Buscar restaurante o plato...',searchBtn:'Buscar',
+    loginBtn:'Iniciar sesión Pi',cartLabel:'Carrito',verifiedBadge:'✓ Verificado',
+    userBalanceLabel:'Saldo:',
+    stat1:'Restaurantes Socios',stat2:'Entrega Promedio',stat3:'Solo Comisión',stat4:'Servicio 24/7',
+    catTitle:'🍽️ Explorar por Categoría',featTitle:'⭐ Restaurantes Destacados',
+    trackTitle:'📍 Rastrear Pedido',orderLabel:'Pedido #KD-2847',etaLabel:'ETA: 25 min',
+    step1:'Recibido',step2:'Preparando',step3:'En Camino',step4:'Entregado',
+    cartTitle:'🛒 Tu Pedido',subtotalLabel:'Subtotal:',deliveryLabel:'Envío:',totalLabel:'Total:',
+    checkoutBtn:'💳 Pagar con Pi',
+    cats:['Todo','🥩 Parrilla','🍕 Pizza','🍔 Burger','🍣 Sushi','🍰 Postres','🧃 Bebidas','🥗 Saludable'],
+    restaurants:[
+      {name:'Pi Pizza Palace',time:'25 min',rating:'4.8',tags:['Pizza','Italiana'],icon:'🍕',badge:'Popular'},
+      {name:'Burger Pi',time:'20 min',rating:'4.7',tags:['Burger','Rápida'],icon:'🍔',badge:'Nuevo'},
+      {name:'Sushi Pi',time:'35 min',rating:'4.9',tags:['Sushi','Japonesa'],icon:'🍣',badge:'Top'},
+      {name:'Pi Noodles',time:'30 min',rating:'4.6',tags:['Asiática','Fideos'],icon:'🍜',badge:''},
+      {name:'Green Pi',time:'15 min',rating:'4.5',tags:['Saludable','Ensaladas'],icon:'🥗',badge:''},
+      {name:'Pi Café',time:'10 min',rating:'4.8',tags:['Café','Postres'],icon:'☕',badge:''},
+    ],
+    menu:[
+      {name:'Pizza Margherita',desc:'Tomate clásico y mozzarella',price:5,icon:'🍕'},
+      {name:'Pizza Pepperoni',desc:'Pepperoni picante y queso',price:6,icon:'🍕'},
+      {name:'Pollo BBQ',desc:'Pollo a la parrilla con salsa BBQ',price:7,icon:'🍗'},
+      {name:'Pan de Ajo',desc:'Crujiente con mantequilla de ajo',price:2,icon:'🥖'},
+      {name:'Refresco Cola',desc:'Bebida fría refrescante',price:1,icon:'🥤'},
+    ]
+  }
+};
+
+let currentLang = localStorage.getItem('pi_lang') || 'en';
+let cart = {};
+let currentMenu = [];
+
+function buildLangBar(){
+  document.getElementById('langBar').innerHTML = Object.entries(LANGS).map(([code,l])=>
+    `<button class="lang-btn${code===currentLang?' active':''}" onclick="setLang('${code}')">${l.flag} ${l.name}</button>`
+  ).join('');
+}
+
+function setLang(lang){
+  currentLang = lang;
+  localStorage.setItem('pi_lang', lang);
+  document.documentElement.lang = lang;
+  document.documentElement.dir = LANGS[lang].dir;
+  renderAll();
+}
+
+function renderAll(){
+  const t = T[currentLang]||T.en;
+  buildLangBar();
+  document.getElementById('heroTitle').innerHTML = t.heroTitle;
+  document.getElementById('heroSub').textContent = t.heroSub;
+  document.getElementById('searchInput').placeholder = t.searchPlaceholder;
+  document.getElementById('searchBtn').textContent = t.searchBtn;
+  document.getElementById('loginBtn').textContent = t.loginBtn;
+  document.getElementById('cartLabel').textContent = t.cartLabel;
+  document.getElementById('verifiedBadge').textContent = t.verifiedBadge;
+  document.getElementById('stat1').textContent = t.stat1;
+  document.getElementById('stat2').textContent = t.stat2;
+  document.getElementById('stat3').textContent = t.stat3;
+  document.getElementById('stat4').textContent = t.stat4;
+  document.getElementById('catTitle').textContent = t.catTitle;
+  document.getElementById('featTitle').textContent = t.featTitle;
+  document.getElementById('trackTitle').textContent = t.trackTitle;
+  document.getElementById('orderLabel').textContent = t.orderLabel;
+  document.getElementById('etaLabel').textContent = t.etaLabel;
+  document.getElementById('step1').textContent = t.step1;
+  document.getElementById('step2').textContent = t.step2;
+  document.getElementById('step3').textContent = t.step3;
+  document.getElementById('step4').textContent = t.step4;
+  document.getElementById('cartTitle').textContent = t.cartTitle;
+  document.getElementById('subtotalLabel').textContent = t.subtotalLabel;
+  document.getElementById('deliveryLabel').textContent = t.deliveryLabel;
+  document.getElementById('totalLabel').textContent = t.totalLabel;
+  document.getElementById('checkoutBtn').textContent = t.checkoutBtn;
+  renderCats(t); renderRestaurants(t);
+}
+
+function renderCats(t){
+  document.getElementById('catsRow').innerHTML = t.cats.map((c,i)=>
+    `<button class="cat-btn${i===0?' active':''}" onclick="filterCat(this)">${c}</button>`
+  ).join('');
+}
+
+function renderRestaurants(t){
+  document.getElementById('restaurantsGrid').innerHTML = t.restaurants.map(r=>`
+    <div class="rest-card" onclick="openMenu('${r.name}')">
+      <div class="rest-img">${r.icon}${r.badge?`<span class="rest-badge">${r.badge}</span>`:''}</div>
+      <div class="rest-info">
+        <div class="rest-name">${r.name}</div>
+        <div class="rest-meta"><span>⏱ ${r.time}</span><span>⭐ ${r.rating}</span></div>
+        <div class="rest-tags">${r.tags.map(tag=>`<span class="tag">${tag}</span>`).join('')}</div>
+      </div>
+    </div>`).join('');
+}
+
+function filterCat(el){
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function filterRestaurants(){
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const t = T[currentLang]||T.en;
+  const filtered = t.restaurants.filter(r=>r.name.toLowerCase().includes(q));
+  document.getElementById('restaurantsGrid').innerHTML = filtered.map(r=>`
+    <div class="rest-card" onclick="openMenu('${r.name}')">
+      <div class="rest-img">${r.icon}${r.badge?`<span class="rest-badge">${r.badge}</span>`:''}</div>
+      <div class="rest-info">
+        <div class="rest-name">${r.name}</div>
+        <div class="rest-meta"><span>⏱ ${r.time}</span><span>⭐ ${r.rating}</span></div>
+        <div class="rest-tags">${r.tags.map(tag=>`<span class="tag">${tag}</span>`).join('')}</div>
+      </div>
+    </div>`).join('');
+}
+
+function openMenu(name){
+  const t = T[currentLang]||T.en;
+  currentMenu = t.menu;
+  document.getElementById('modalTitle').textContent = name;
+  document.getElementById('menuItems').innerHTML = t.menu.map((item,i)=>`
+    <div class="menu-item">
+      <div class="menu-item-icon">${item.icon}</div>
+      <div class="menu-item-info">
+        <div class="menu-item-name">${item.name}</div>
+        <div class="menu-item-desc">${item.desc}</div>
+        <div class="menu-item-price">${item.price} π</div>
+      </div>
+      <button class="add-btn" onclick="addToCart(${i})">+</button>
+    </div>`).join('');
+  document.getElementById('menuModal').classList.add('open');
+}
+
+function closeModal(){ document.getElementById('menuModal').classList.remove('open'); }
+
+function addToCart(i){
+  cart[i] = (cart[i]||0)+1;
+  updateCartUI();
+  showToast(currentMenu[i]?.name + ' ✓');
+}
+
+function updateCartUI(){
+  const total = Object.values(cart).reduce((a,b)=>a+b,0);
+  document.getElementById('cartCount').textContent = total;
+  const t = T[currentLang]||T.en;
+  let sub = 0;
+  document.getElementById('cartItems').innerHTML = Object.entries(cart).filter(([,q])=>q>0).map(([i,q])=>{
+    const item = t.menu[i]; if(!item) return '';
+    sub += item.price*q;
+    return `<div class="cart-item">
+      <div class="cart-item-name">${item.icon} ${item.name}</div>
+      <div class="qty-ctrl">
+        <button class="qty-btn" onclick="changeQty(${i},-1)">−</button>
+        <span class="qty-num">${q}</span>
+        <button class="qty-btn" onclick="changeQty(${i},1)">+</button>
+      </div>
+      <span style="color:var(--gold);font-weight:700;font-size:.85rem">${item.price*q}π</span>
+    </div>`;
+  }).join('');
+  document.getElementById('cartSubtotal').textContent = sub+' π';
+  document.getElementById('cartTotal').textContent = (sub+0.5)+' π';
+}
+
+function changeQty(i,d){
+  cart[i] = Math.max(0,(cart[i]||0)+d);
+  updateCartUI();
+}
+
+function toggleCart(){ document.getElementById('cartSidebar').classList.toggle('open'); }
+
+function checkout(){
+  const t = T[currentLang]||T.en;
+  let total = 0;
+  Object.entries(cart).forEach(([i,q])=>{ total += (t.menu[i]?.price||0)*q; });
+  if(total===0){ showToast('⚠️ Add items first'); return; }
+  Pi.createPayment({
+    amount: total+0.5,
+    memo: 'Keeta Delivery Order',
+    metadata:{app:'keeta-delivery'}
+  },{
+    onReadyForServerApproval: id=>console.log('Approve:',id),
+    onReadyForServerCompletion:(id,txid)=>{ showToast('✅ Order placed!'); cart={}; updateCartUI(); toggleCart(); },
+    onCancel: id=>console.log('Cancelled'),
+    onError: e=>console.log('Error:',e)
+  });
+}
+
+function loginWithPi(){
+  Pi.authenticate(['username','payments'], p=>console.log('Incomplete:',p)).then(auth=>{
+    document.getElementById('loginBtn').textContent = auth.user.username;
+    document.getElementById('userName').textContent = auth.user.username;
+    document.getElementById('userBar').classList.add('visible');
+    document.getElementById('trackingSection').style.display='block';
+  }).catch(e=>console.log(e));
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display='block';
+  setTimeout(()=>t.style.display='none',2500);
+}
+
+try{ Pi.init({version:'2.0',sandbox:true}); }catch(e){}
+renderAll();
+</script>
+</body>
+</html>
